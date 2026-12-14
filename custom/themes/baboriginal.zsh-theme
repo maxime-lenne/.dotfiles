@@ -29,8 +29,9 @@ function env_info {
 }
 
 # $(rvm_prompt_info)
+# PROMPT_EMOJI is set per role in shell/role-*.sh (🚀 when unset).
 PROMPT='$(user_info)$(pwd_info) $(git_provider_promp_info)$(git_info)$(env_info)%{$reset_color%} :
-🚀 '
+${PROMPT_EMOJI:-🚀} '
 #End line
 RPS1=""
 
