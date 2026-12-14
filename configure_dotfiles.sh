@@ -62,6 +62,22 @@ for name in .aliases .exports .functions .bash_prompt; do
   fi
 done
 
+# oh-my-zsh, which .zshrc sources first. Installed here since 2026-12-14
+# so a fresh account (the Mac mini's studio, studio-apple-runner) is one
+# command away from its usual shell. No sudo involved; RUNZSH=no stops the
+# installer from dropping into a new shell, CHSH=no leaves the login shell
+# alone (zsh is macOS's default), KEEP_ZSHRC=yes keeps whatever .zshrc is
+# there — the loop below backs it up and links ours. Skipped when
+# ~/.oh-my-zsh already exists: the installer refuses to run over it.
+if [ -d "$HOME/.oh-my-zsh" ]; then
+  echo "-----> oh-my-zsh already installed in $HOME/.oh-my-zsh"
+else
+  echo "-----> Installing oh-my-zsh into $HOME/.oh-my-zsh"
+  RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c \
+    "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" \
+    || echo "  ! oh-my-zsh install failed — .zshrc will warn until it is installed"
+fi
+
 for name in $dotfiles; do
   source="$DOTFILES_DIR/$name"
   target="$HOME/$name"
