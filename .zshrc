@@ -9,7 +9,24 @@ plugins=(gitfast last-working-dir common-aliases sublime zsh-syntax-highlighting
 
 # oh-my-zsh FIRST, so that everything shell/ declares below wins over the
 # plugin defaults rather than the other way round.
-source "${ZSH}/oh-my-zsh.sh"
+#
+# Service accounts on the Mac mini (studio, studio-apple-runner, 2026-12-14)
+# don't own Homebrew: its completion directories belong to the admin
+# account, so compaudit flags them as insecure and every new shell stops
+# on a y/n prompt. Those directories are the machine's own trusted
+# Homebrew, so an account that doesn't own it skips the check (oh-my-zsh
+# reads ZSH_DISABLE_COMPFIX, the compinit call below uses -u).
+if [ -d /opt/homebrew ] && [ ! -O /opt/homebrew ]; then
+  ZSH_DISABLE_COMPFIX=true
+fi
+
+# Guarded so a fresh account whose oh-my-zsh install was skipped still gets
+# the shared config below, plus a hint, rather than a bare "no such file".
+if [ -r "${ZSH}/oh-my-zsh.sh" ]; then
+  source "${ZSH}/oh-my-zsh.sh"
+else
+  echo "zshrc: oh-my-zsh not found in $ZSH — see README \"Service accounts\" to install it" >&2
+fi
 
 # Everything shared with bash: PATH, exports, aliases, functions, the role
 # fragment and ~/.env.local. See shell/index.sh for the order.
@@ -37,7 +54,11 @@ if [ "${MACHINE_ROLE:-}" = "workstation" ] && [ -d "$HOME/.docker/completions" ]
 fi
 
 autoload -Uz compinit
-compinit
+if [ "${ZSH_DISABLE_COMPFIX:-}" = true ]; then
+  compinit -u
+else
+  compinit
+fi
 
 # terraform ships a bash-style completion; bashcompinit adapts it.
 if command -v terraform >/dev/null 2>&1; then
