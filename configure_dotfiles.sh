@@ -6,7 +6,31 @@
 # .bash_prompt moved into shell/, which .zshrc and .bashrc reach through
 # shell/index.sh. $HOME keeps three shell files instead of nine.
 
+#
+# Options:
+#   --shell-only  link the shell rc files only (.zshrc, .bashrc,
+#                 .bash_profile): no .gitconfig, no .gitignore_global, no
+#                 .env.local. For the Mac mini's service accounts (studio,
+#                 studio-apple-runner, 2026-12-14): they keep their own git
+#                 identity and GPG setup, which this repo's .gitconfig
+#                 (gpgsign, gpg.program) would override, and hold none of
+#                 the secrets .env.local is for.
+
 DOTFILES_DIR="$PWD"
+
+SHELL_ONLY=false
+for arg in "$@"; do
+  case "$arg" in
+    --shell-only) SHELL_ONLY=true ;;
+    *) echo "Unknown option: $arg (usage: $0 [--shell-only])" >&2; exit 1 ;;
+  esac
+done
+
+if [ "$SHELL_ONLY" = true ]; then
+  dotfiles=".bashrc .bash_profile .zshrc"
+else
+  dotfiles=".bashrc .bash_profile .zshrc .gitconfig .gitignore_global"
+fi
 
 # Symlinks this script used to create and no longer should. Left in place
 # they would dangle, since their targets no longer exist in the repo.
@@ -38,7 +62,7 @@ for name in .aliases .exports .functions .bash_prompt; do
   fi
 done
 
-for name in .bashrc .bash_profile .zshrc .gitconfig .gitignore_global; do
+for name in $dotfiles; do
   source="$DOTFILES_DIR/$name"
   target="$HOME/$name"
 
@@ -58,6 +82,17 @@ for name in .bashrc .bash_profile .zshrc .gitconfig .gitignore_global; do
   echo "-----> Symlinking $source to $target"
   ln -s "$source" "$target"
 done
+
+# Point git at the repo's own hooks/ directory. core.hooksPath lives in
+# .git/config, which isn't versioned, so a fresh clone needs this run
+# once before hooks/pre-commit (shellcheck) does anything.
+echo "-----> Enabling the repo's git hooks (hooks/)"
+git -C "$PWD" config core.hooksPath hooks
+
+if [ "$SHELL_ONLY" = true ]; then
+  echo "-----> --shell-only: leaving .gitconfig, .gitignore_global and .env.local alone"
+  exit 0
+fi
 
 # Machine-local secrets. The values live in .env at the root of this repo —
 # kept out of every commit by .gitignore — and $HOME gets a symlink named
@@ -97,8 +132,3 @@ else
   ln -s "$env_file" "$env_link"
 fi
 
-# Point git at the repo's own hooks/ directory. core.hooksPath lives in
-# .git/config, which isn't versioned, so a fresh clone needs this run
-# once before hooks/pre-commit (shellcheck) does anything.
-echo "-----> Enabling the repo's git hooks (hooks/)"
-git -C "$PWD" config core.hooksPath hooks
