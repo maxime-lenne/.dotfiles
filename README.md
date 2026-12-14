@@ -72,6 +72,34 @@ chmod 755 configure_dotfiles.sh
 `configure_dotfiles.sh` also points git at this repo's own hooks — see
 below.
 
+### Service accounts on the Mac mini (`--shell-only`)
+
+The Mac mini's non-admin accounts (`studio`, `studio-apple-runner`) only
+need the shell habits: zsh, oh-my-zsh, the `baboriginal` theme, aliases
+and plugins. Do **not** run `install-deps.sh` there: Homebrew is shared
+and owned by the admin account, and the script reinstalls it, then
+`sudo chown`s `/opt/homebrew` and `/usr/local` to whoever runs it. Do not
+run plain `configure_dotfiles.sh` either: its `.gitconfig` (identity,
+`gpgsign`, `gpg.program`) would override the account's own signed-commit
+setup, and `.env.local` holds secrets those accounts don't use.
+
+```bash
+cd ~/Documents_Non_iCloud/workspace_devops
+git clone https://github.com/maxime-lenne/.dotfiles.git
+# oh-my-zsh without sudo, without replacing ~/.zshrc or starting a shell
+RUNZSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+cd .dotfiles
+cat ~/.zshrc                      # keep anything account-specific first
+./configure_dotfiles.sh --shell-only
+```
+
+`--shell-only` links `.zshrc`, `.bashrc` and `.bash_profile` (backing up
+what is there) and enables the repo's hooks, nothing else. The theme and
+plugins come from `custom/`, the role resolves to `server` from the
+hostname, and GitHub Actions jobs are unaffected: the runner starts bash
+with `--noprofile --norc`. The Nerd Font only matters on the machine you
+connect from.
+
 ## Migrating a machine set up before 2026-09-15
 
 On a machine already configured under the old layout — nine shell dotfiles
