@@ -66,7 +66,12 @@ if command -v terraform >/dev/null 2>&1; then
   complete -o nospace -C "$(command -v terraform)" terraform
 fi
 
-command -v scw >/dev/null 2>&1 && eval "$(scw autocomplete script shell=zsh)"
+# The generated script runs its own bare `autoload -U compinit && compinit`
+# when eval'd. compinit already ran above, and that second, unflagged call
+# is what kept prompting "insecure directories" on the Mac mini's service
+# accounts despite the compinit -u above (2026-12-14). Dropped with sed;
+# compdef is already loaded, so the script registers _scw just the same.
+command -v scw >/dev/null 2>&1 && eval "$(scw autocomplete script shell=zsh | sed '/compinit/d')"
 
 [ -r "$HOME/.oh-my-zsh/completions/_bun" ] && source "$HOME/.oh-my-zsh/completions/_bun"
 
