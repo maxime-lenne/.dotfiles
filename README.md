@@ -86,14 +86,13 @@ setup, and `.env.local` holds secrets those accounts don't use.
 ```bash
 cd ~/Documents_Non_iCloud/workspace_devops
 git clone https://github.com/maxime-lenne/.dotfiles.git
-# oh-my-zsh without sudo, without replacing ~/.zshrc or starting a shell
-RUNZSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
 cd .dotfiles
 cat ~/.zshrc                      # keep anything account-specific first
 ./configure_dotfiles.sh --shell-only
 ```
 
-`--shell-only` links `.zshrc`, `.bashrc` and `.bash_profile` (backing up
+`configure_dotfiles.sh` installs oh-my-zsh when `~/.oh-my-zsh` is
+missing (no sudo, login shell untouched). `--shell-only` then links `.zshrc`, `.bashrc` and `.bash_profile` (backing up
 what is there) and enables the repo's hooks, nothing else. The theme and
 plugins come from `custom/`, the role resolves to `server` from the
 hostname, and GitHub Actions jobs are unaffected: the runner starts bash
