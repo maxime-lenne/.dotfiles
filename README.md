@@ -76,7 +76,7 @@ below.
 
 The Mac mini's non-admin accounts (`studio`, `studio-apple-runner`) only
 need the shell habits: zsh, oh-my-zsh, the `baboriginal` theme, aliases
-and plugins. Do **not** run `install-deps.sh` there: Homebrew is shared
+and plugins. Do **not** run `install-deps.sh` there without `--shell-only`: Homebrew is shared
 and owned by the admin account, and the script reinstalls it, then
 `sudo chown`s `/opt/homebrew` and `/usr/local` to whoever runs it. Do not
 run plain `configure_dotfiles.sh` either: its `.gitconfig` (identity,
@@ -87,6 +87,7 @@ setup, and `.env.local` holds secrets those accounts don't use.
 cd ~/Documents_Non_iCloud/workspace_devops
 git clone https://github.com/maxime-lenne/.dotfiles.git
 cd .dotfiles
+./install-deps.sh --shell-only    # checks zsh/git/curl, installs oh-my-zsh, no sudo
 cat ~/.zshrc                      # keep anything account-specific first
 ./configure_dotfiles.sh --shell-only
 ```

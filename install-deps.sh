@@ -4,6 +4,11 @@
 #   --server       minimal setup: the target package-manager stack
 #                  (asdf, uv, bun) installed without prompts, and no GUI
 #                  apps. For headless machines (e.g. the Mac mini server).
+#   --shell-only   prerequisites of `configure_dotfiles.sh --shell-only`
+#                  only, then exit: no Homebrew install, no sudo, nothing
+#                  system-wide. For the Mac mini's non-admin service
+#                  accounts (studio, studio-apple-runner), which use the
+#                  admin's Homebrew and must not chown it (2026-12-14).
 #   --workstation  full setup: same package-manager stack, but asked
 #                  section by section, plus IDEs, GUI and App Store apps.
 #                  For dev machines (e.g. the MacBook Pro).
@@ -19,6 +24,49 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/dotfiles-lib.sh"
 
 detect_machine_role "$@"
+
+# --shell-only: check what `configure_dotfiles.sh --shell-only` and the
+# shell config need, install only what a non-admin account can install for
+# itself, and stop before the Homebrew/sudo steps below. Those reinstall
+# Homebrew and `sudo chown -R` /opt/homebrew and /usr/local to whoever runs
+# the script — on a service account that either fails (no sudo) or takes
+# Homebrew away from the admin account.
+for arg in "$@"; do
+  if [ "$arg" = "--shell-only" ]; then
+    echo "Shell-only prerequisites (no Homebrew install, no sudo)."
+    missing=0
+    # Shipped by macOS (git via the Command Line Tools, which an admin
+    # installs once for the whole machine).
+    for cmd in zsh git curl; do
+      if command -v "$cmd" >/dev/null 2>&1; then
+        echo "  ok  $cmd"
+      else
+        echo "  !!  $cmd missing — ask an admin (xcode-select --install for git)"
+        missing=1
+      fi
+    done
+    # Optional: the shell config only uses these when present.
+    if [ -x /opt/homebrew/bin/brew ]; then
+      echo "  ok  Homebrew (shared, owned by $(stat -f %Su /opt/homebrew 2>/dev/null || echo "?"))"
+    else
+      echo "  --  Homebrew not found: brew-based completions and tools are skipped"
+    fi
+    # oh-my-zsh is per-user and needs no sudo; configure_dotfiles.sh
+    # installs it too, this just lets the check run on its own.
+    if [ -d "$HOME/.oh-my-zsh" ]; then
+      echo "  ok  oh-my-zsh"
+    else
+      echo "Installing oh-my-zsh into $HOME/.oh-my-zsh"
+      RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c \
+        "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" \
+        || { echo "  !!  oh-my-zsh install failed"; missing=1; }
+    fi
+    if [ "$missing" -eq 0 ]; then
+      echo "Done. Next: ./configure_dotfiles.sh --shell-only"
+    fi
+    exit "$missing"
+  fi
+done
 
 # Function to ask user if they want to install a section
 ask_to_install() {
